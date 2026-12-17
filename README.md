@@ -13,6 +13,7 @@ A single-file project timeline app. Open `index.html` in a browser; no build or 
 Data is stored locally in your browser. Export a backup regularly.
 
 ## Versions
+- **V2.1** (2026-12-17): completed tasks struck through, + button adds a task inside a project or phase
 - **V2.0** (2026-12-17): Tasks section (bulk add and bulk edit), KPI section per project, details on every bar, slim logo
 - **V1.9** (2026-12-17): month names centred in the header, "auto" label removed
 - **V1.8** (2026-12-17): left-right scroll bar always visible at the bottom of the screen
