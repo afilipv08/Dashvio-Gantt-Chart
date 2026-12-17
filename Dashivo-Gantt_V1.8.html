@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Gantt Chart V1.7 · 2026-12-17 · weeks view: W1–W52/53 under their month · V1.6: readable week and month timeline header · V1.5: always-visible edit boxes, progress arrows (step 10%) · V1.4: month / year band over day cells · V1.3: clearer Impact panel · V1.2: column filters in the table header (V1.1: compact UI, inline editing, redo, new icon · V1: Gantt Chart + Setup, derived from TaskFlow v1.1.0) -->
+<!-- Gantt Chart V1.8 · 2026-12-17 · left-right bar always on screen · V1.7: weeks view: W1–W52/53 under their month · V1.6: readable week and month timeline header · V1.5: always-visible edit boxes, progress arrows (step 10%) · V1.4: month / year band over day cells · V1.3: clearer Impact panel · V1.2: column filters in the table header (V1.1: compact UI, inline editing, redo, new icon · V1: Gantt Chart + Setup, derived from TaskFlow v1.1.0) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -839,6 +839,15 @@ html[data-theme=dashivo] .g-dy.off,html[data-theme=cream] .g-dy.off{color:var(--
 .g-row.hd .g-dy.w b{font-size:13px}
 .g-row.hd .g-dy.w.today span{width:calc(100% - 3px);padding:0}
 .g-row.hd .g-mo span{text-overflow:clip;white-space:nowrap}
+/* V1.8: pinned left-right bar */
+.hs{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--surf2);border:1px solid var(--line2);border-radius:12px;box-shadow:0 -4px 14px rgba(0,0,0,.10)}
+.hs-track{position:relative;flex:1;min-width:0;height:18px;border-radius:9px;background:color-mix(in srgb,var(--text) 10%,transparent);cursor:pointer;touch-action:none}
+.hs-thumb{position:absolute;left:0;top:2px;height:14px;border-radius:7px;background:var(--accent);cursor:grab}
+.hs-thumb:active{cursor:grabbing}
+.hs-btn{flex:none;width:30px;height:26px;border:1px solid var(--line2);border-radius:7px;background:var(--surf0);color:var(--text);font:800 17px/1 var(--font);cursor:pointer}
+.gantt::-webkit-scrollbar:horizontal{display:none}
+.g-full>.hs{flex:none}
+@media(max-width:760px){.hs{bottom:calc(62px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -1405,6 +1414,8 @@ const I18N_ROWS = [
   ['Kanban Board', 'Kanban-Board', 'Tableau Kanban', 'Tablero Kanban', 'Bacheca Kanban', 'Tablă Kanban'],
   ['Full screen', 'Vollbild', 'Plein écran', 'Pantalla completa', 'Schermo intero', 'Ecran complet'],
   ['Exit full screen', 'Vollbild beenden', 'Quitter le plein écran', 'Salir de pantalla completa', 'Esci da schermo intero', 'Ieși din ecran complet'],
+  ['Scroll left', 'Nach links', 'Défiler à gauche', 'Desplazar a la izquierda', 'Scorri a sinistra', 'Derulează la stânga'],
+  ['Scroll right', 'Nach rechts', 'Défiler à droite', 'Desplazar a la derecha', 'Scorri a destra', 'Derulează la dreapta'],
   ['Gantt Chart', 'Gantt-Diagramm', 'Diagramme de Gantt', 'Diagrama de Gantt', 'Diagramma di Gantt', 'Diagramă Gantt'],
   ['Setup', 'Einrichtung', 'Configuration', 'Configuración', 'Impostazioni', 'Configurare'],
   ['SETUP', 'EINRICHTUNG', 'CONFIGURATION', 'CONFIGURACIÓN', 'IMPOSTAZIONI', 'CONFIGURARE'],
@@ -2157,6 +2168,30 @@ I18N_ROWS.push(
 );
 /* ================= INTERNATIONALISATION ================= */
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI.gt.full && !document.querySelector('.back.on')) { UI.gt.full = false; App.render(); } });
+/* left-right bar that stays at the bottom of the window, however little of the chart is visible */
+function hScroll(box) {
+  const thumb = h('div', { class: 'hs-thumb' }), track = h('div', { class: 'hs-track' }, thumb);
+  const step = k => box.scrollBy({ left: k * box.clientWidth * .4, behavior: 'smooth' });
+  const bar = h('div', { class: 'hs' }, h('button', { class: 'hs-btn', 'aria-label': 'Scroll left', title: 'Scroll left', onclick: () => step(-1) }, '‹'), track, h('button', { class: 'hs-btn', 'aria-label': 'Scroll right', title: 'Scroll right', onclick: () => step(1) }, '›'));
+  const max = () => box.scrollWidth - box.clientWidth, room = () => track.clientWidth - thumb.offsetWidth;
+  const sync = () => {
+    bar.style.visibility = max() > 1 ? '' : 'hidden';
+    thumb.style.width = Math.max(60, track.clientWidth * box.clientWidth / box.scrollWidth) + 'px';
+    thumb.style.transform = 'translateX(' + (max() > 0 ? box.scrollLeft / max() * room() : 0) + 'px)';
+  };
+  const to = x => { box.style.scrollBehavior = 'auto'; box.scrollLeft = room() > 0 ? x / room() * max() : 0; box.style.scrollBehavior = ''; };
+  let grab = null;
+  track.addEventListener('pointerdown', e => {
+    const x = e.clientX - track.getBoundingClientRect().left;
+    grab = e.target === thumb ? e.clientX - thumb.getBoundingClientRect().left : thumb.offsetWidth / 2;
+    track.setPointerCapture(e.pointerId); to(x - grab); e.preventDefault();
+  });
+  track.addEventListener('pointermove', e => { if (grab !== null) to(e.clientX - track.getBoundingClientRect().left - grab); });
+  ['pointerup', 'pointercancel'].forEach(t => track.addEventListener(t, () => { grab = null; }));
+  box.addEventListener('scroll', sync, { passive: true });
+  const ro = new ResizeObserver(sync); ro.observe(box); ro.observe(track); if (box.firstElementChild) ro.observe(box.firstElementChild);
+  return bar;
+}
 const LANG_KEY = 'mf-gantt-lang';
 const LANGS = [
   { code: 'en', name: 'English', country: 'United States', locale: 'en-US' },
@@ -2786,7 +2821,7 @@ Views.gantt = () => {
     late.length > 0 && h('button', { class: 'btn sm imp-go', onclick: () => { u.f = { ...gNoFilter(), status: 'Delayed' }; App.render(); } }, 'Show overdue tasks'));
   const fullBtn = btn(u.full ? 'Exit full screen' : 'Full screen', null, () => { u.full = !u.full; App.render(); }, 'sm g-fullbtn');
   seg.after ? bar.insertBefore(fullBtn, seg.nextSibling) : bar.append(fullBtn);
-  return h('div', { class: u.full ? 'g-full' : '' }, demoBanner(), bar, info, impact, gantt, h('div', { class: 'muted g-hint' }, 'Every box can be edited directly · arrows change progress by 10% · drag a bar to move or resize it'));
+  return h('div', { class: u.full ? 'g-full' : '' }, demoBanner(), bar, info, impact, gantt, hScroll(gantt), h('div', { class: 'muted g-hint' }, 'Every box can be edited directly · arrows change progress by 10% · drag a bar to move or resize it'));
 };
 
 /* ================= SETUP ================= */
@@ -2858,7 +2893,7 @@ const App = {
     const groups = []; NAV.forEach(n => { let g = groups.find(x => x[0] === n[3]); if (!g) groups.push(g = [n[3], []]); g[1].push(n); });
     $('#side').append(h('div', { class: 'brand' }, h('div', { class: 'brand-logo' }, brandImg()), h('div', { class: 'brand-app' }, 'GANTT')),
       h('nav', { class: 'nav' }, groups.map(([g, ns]) => [h('div', { class: 'nav-g' }, g), ns.map(n => h('a', { href: '#/' + n[0], 'data-r': n[0], onclick: e => { e.preventDefault(); App.go(n[0]); }, html: svgIcon(n[2]) + '<span>' + n[1] + '</span>' }, h('span', { class: 'cnt', 'data-r': n[0] })))])),
-      h('div', { class: 'side-foot' }, 'DASHIVO', h('br'), 'V1.7'));
+      h('div', { class: 'side-foot' }, 'DASHIVO', h('br'), 'V1.8'));
     const pop = h('div', { class: 'pop', id: 'bellPop' }), langPop = h('div', { class: 'pop', id: 'langPop', style: { width: '280px' } }), themePop = h('div', { class: 'pop', id: 'themePop', style: { width: '320px' } });
     $('#top').append(h('button', { class: 'ico-btn burger', title: 'Show / hide menu', onclick: toggleSide, html: svgIcon('menu') }), h('div', { class: 'ttl' }, h('h1'), h('p')), userSwitcher(),
       h('div', { style: { position: 'relative' } }, h('button', { class: 'ico-btn theme-btn', id: 'themeBtn', title: 'Design', onclick: e => { e.stopPropagation(); pop.classList.remove('on'); langPop.classList.remove('on'); themeMenu(themePop); }, html: svgIcon('appearance') }), themePop),
