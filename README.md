@@ -13,6 +13,8 @@ A single-file project timeline app. Open `index.html` in a browser; no build or 
 Data is stored locally in your browser. Export a backup regularly.
 
 ## Versions
+- **V1.7** (2026-12-17): weeks view numbered 1 to 52/53, grouped under their month
+- **V1.6** (2026-12-17): readable week and month headers, full screen mode, crisper bars
 - **V1.5** (2026-12-17): every value editable in visible boxes, progress arrows in 10% steps
 - **V1.4** (2026-12-17): month and year band over day cells
 - **V1.3** (2026-12-17): clearer Impact panel

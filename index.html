@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Gantt Chart V1.5 · 2026-12-17 · always-visible edit boxes, progress arrows (step 10%) · V1.4: month / year band over day cells · V1.3: clearer Impact panel · V1.2: column filters in the table header (V1.1: compact UI, inline editing, redo, new icon · V1: Gantt Chart + Setup, derived from TaskFlow v1.1.0) -->
+<!-- Gantt Chart V1.7 · 2026-12-17 · weeks view: W1–W52/53 under their month · V1.6: readable week and month timeline header · V1.5: always-visible edit boxes, progress arrows (step 10%) · V1.4: month / year band over day cells · V1.3: clearer Impact panel · V1.2: column filters in the table header (V1.1: compact UI, inline editing, redo, new icon · V1: Gantt Chart + Setup, derived from TaskFlow v1.1.0) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -811,6 +811,34 @@ html[data-theme=dashivo] .g-dy.off,html[data-theme=cream] .g-dy.off{color:var(--
 .g-arrows svg{width:9px;height:6px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .g-prog .pbar{margin-top:3px;width:66px}
 .g-auto{font-size:12px;padding:0 5px}.g-auto span{font-size:10px;color:var(--muted)}
+/* V1.6: week and month header cells */
+.g-row.hd .g-dy{overflow:hidden;white-space:nowrap}
+.g-row.hd .g-dy.w span{align-content:center;gap:3px}
+.g-row.hd .g-dy.w b{font-size:12px;color:var(--text)}
+.g-row.hd .g-dy.w small{font-size:10px;color:var(--muted);font-weight:700}
+.g-row.hd .g-dy.m{font-size:12.5px;color:var(--text);font-weight:800}
+.g-row.hd .g-dy.w.today span,.g-row.hd .g-dy.m.today span{width:calc(100% - 8px);min-width:0;height:34px;border-radius:8px;background:var(--accent);color:var(--on-btn)}
+.g-row.hd .g-dy.w.today b,.g-row.hd .g-dy.w.today small{color:var(--on-btn)}
+.g-bg.sep{background:var(--line2);opacity:.6}
+.g-row{position:relative}.g-left{box-shadow:0 1px 0 var(--line)}
+.g-full{position:fixed;inset:0;z-index:60;background:var(--bg);padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.g-full>.banner,.g-full>.imp,.g-full>.sum,.g-full>.g-hint{display:none}
+.g-full>*{margin:0}
+.g-full>.gantt{flex:1;max-height:none;min-height:0}
+.g-today{box-shadow:none}
+.g-left::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:color-mix(in srgb,var(--text) 12%,var(--surf0))}
+.g-bar{height:26px;top:calc(50% - 13px);border-radius:8px;z-index:3}
+.g-bar .f,html[data-theme=dashivo] .g-bar .f,html[data-theme=cream] .g-bar .f{opacity:1;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c))}
+.g-bar span,html[data-theme=dashivo] .g-bar span,html[data-theme=cream] .g-bar span{position:absolute;left:3px;top:3px;display:block;padding:0 6px;line-height:18px;font-size:11.5px;border-radius:5px;background:rgba(255,255,255,.94);color:#1f1517;text-shadow:none}
+.g-bar span:empty{display:none}
+.g-row.hd .g-mo.wk{padding:0}
+.g-row.hd .g-mo.wk span{font-size:11px;letter-spacing:0;padding:0 4px;margin:0;left:calc(var(--lw) + 4px)}
+/* V1.7: narrow numbered week cells */
+.g-row.hd .g-dy.w span{flex-direction:column;justify-content:center;gap:0;line-height:1.15}
+.g-row.hd .g-dy.w small{font-size:9.5px}
+.g-row.hd .g-dy.w b{font-size:13px}
+.g-row.hd .g-dy.w.today span{width:calc(100% - 3px);padding:0}
+.g-row.hd .g-mo span{text-overflow:clip;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1375,6 +1403,8 @@ const I18N_ROWS = [
   ['Decision-Making Tasks', 'Entscheidungsaufgaben', 'Tâches de décision', 'Tareas de decisión', 'Attività decisionali', 'Sarcini decizionale'],
   ['EXTRA RESOURCES', 'ZUSÄTZLICHE RESSOURCEN', 'RESSOURCES SUPPLÉMENTAIRES', 'RECURSOS EXTRA', 'RISORSE EXTRA', 'RESURSE SUPLIMENTARE'],
   ['Kanban Board', 'Kanban-Board', 'Tableau Kanban', 'Tablero Kanban', 'Bacheca Kanban', 'Tablă Kanban'],
+  ['Full screen', 'Vollbild', 'Plein écran', 'Pantalla completa', 'Schermo intero', 'Ecran complet'],
+  ['Exit full screen', 'Vollbild beenden', 'Quitter le plein écran', 'Salir de pantalla completa', 'Esci da schermo intero', 'Ieși din ecran complet'],
   ['Gantt Chart', 'Gantt-Diagramm', 'Diagramme de Gantt', 'Diagrama de Gantt', 'Diagramma di Gantt', 'Diagramă Gantt'],
   ['Setup', 'Einrichtung', 'Configuration', 'Configuración', 'Impostazioni', 'Configurare'],
   ['SETUP', 'EINRICHTUNG', 'CONFIGURATION', 'CONFIGURACIÓN', 'IMPOSTAZIONI', 'CONFIGURARE'],
@@ -2126,6 +2156,7 @@ I18N_ROWS.push(
   ["auto", "auto", "auto", "auto", "auto", "auto"]
 );
 /* ================= INTERNATIONALISATION ================= */
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI.gt.full && !document.querySelector('.back.on')) { UI.gt.full = false; App.render(); } });
 const LANG_KEY = 'mf-gantt-lang';
 const LANGS = [
   { code: 'en', name: 'English', country: 'United States', locale: 'en-US' },
@@ -2587,7 +2618,7 @@ Views.gantt = () => {
   const tasks = DB.tasks.filter(t => (!u.project || t.project === u.project));
   const dated = tasks.filter(t => t.start && t.due);
   const px = u.zoom;
-  const seg = h('div', { class: 'seg' }, [['Days', 34], ['Weeks', 16], ['Months', 6]].map(([l, z]) => h('button', { class: px === z ? 'on' : '', onclick: () => { u.zoom = z; App.render(); } }, l)));
+  const seg = h('div', { class: 'seg' }, [['Days', 34], ['Weeks', 5], ['Months', 3]].map(([l, z]) => h('button', { class: px === z ? 'on' : '', onclick: () => { u.zoom = z; App.render(); } }, l)));
   const f = u.f, filtered = Object.values(f).some(Boolean), shown = filtered ? tasks.filter(t => gMatch(t, f)) : tasks;
   const bar = h('div', { class: 'g-tools' },
     selectEl(projects.map(p => [p.id, p.name]), u.project, v => { u.project = v; App.render(); }, 'sel', 'All projects'),
@@ -2602,6 +2633,14 @@ Views.gantt = () => {
   let tStart = D.add(minS < today ? minS : today, -3), tEnd = D.add(maxE > today ? maxE : today, 7);
   if (D.diff(tEnd, tStart) < 30) tEnd = D.add(tStart, 30);
   if (tEnd < D.addMonths(today, 6)) tEnd = D.addMonths(today, 6);   // always room to scroll ahead
+  const unit = px >= 34 ? 'day' : px >= 5 ? 'week' : 'month';
+  const thuOf = d => D.add(d, (4 - D.dow(d) + 7) % 7);
+  const week1 = y => { let d = D.weekStart(y + '-01-04', S_.weekStart); if (thuOf(d).slice(0, 4) < String(y)) d = D.add(d, 7); return d; };
+  if (unit === 'week') {   // always whole years: week 1 to week 52 or 53
+    const y1 = +thuOf(D.weekStart(tStart, S_.weekStart)).slice(0, 4), y2 = +thuOf(D.weekStart(tEnd, S_.weekStart)).slice(0, 4);
+    tStart = week1(y1); tEnd = D.add(week1(y2 + 1), -1);
+  }
+  if (unit === 'month') { tStart = tStart.slice(0, 7) + '-01'; const min = D.addMonths(today.slice(0, 7) + '-01', 14); if (tEnd < min) tEnd = min; tEnd = D.add(D.addMonths(tEnd.slice(0, 7) + '-01', 1), -1); }
   const n = D.diff(tEnd, tStart) + 1, W = n * px, X = d => D.diff(d, tStart) * px;
   const phone = isPhone();
   // the task column is as wide as the longest name needs; anything longer wraps, nothing is cut off
@@ -2612,16 +2651,35 @@ Views.gantt = () => {
   const left = (...k) => h('div', { class: 'g-left', style: { width: LW + 'px' } }, ...k);
 
   const hdrR = h('div', { class: 'g-right', style: { width: W + 'px' } });
-  let m = tStart.slice(0, 7);
-  while (m <= tEnd.slice(0, 7)) {
-    const next = D.addMonths(m + '-01', 1), ms = m + '-01' < tStart ? tStart : m + '-01', last = D.add(next, -1) > tEnd ? tEnd : D.add(next, -1);
-    hdrR.append(h('div', { class: 'g-mo', style: { left: X(ms) + 'px', width: (D.diff(last, ms) + 1) * px + 'px' } }, h('span', null, MONTHS[+m.slice(5) - 1] + ' ' + m.slice(0, 4))));
-    m = next.slice(0, 7);
-  }
-  for (let k = 0; k < n; k++) {
-    const d = D.add(tStart, k), wk = D.dow(d) === S_.weekStart, every = px >= 16;
-    if (every || wk)   // zoomed far out there is only room for the first day of each week
-      hdrR.append(h('div', { class: 'g-dy' + (d === today ? ' today' : '') + (!isWorkday(d) ? ' off' : ''), title: D.fmt(d), style: { left: k * px + 'px', width: (every ? px : px * 7) + 'px' } }, h('span', null, +d.slice(8))));
+  // top row: month + year (or the year), bottom row: one readable cell per day, week or month
+  const top = (from, to, label) => hdrR.append(h('div', { class: 'g-mo' + (unit === 'week' ? ' wk' : ''), style: { left: X(from) + 'px', width: (D.diff(to, from) + 1) * px + 'px' } }, h('span', null, label)));
+  const low = (from, days, cls, title, ...k) => hdrR.append(h('div', { class: 'g-dy ' + cls, title, style: { left: X(from) + 'px', width: days * px + 'px' } }, h('span', null, ...k)));
+  const marks = [];   // where the vertical separators go in week and month view
+  const eachMonth = fn => { for (let m = tStart.slice(0, 7); m <= tEnd.slice(0, 7);) { const next = D.addMonths(m + '-01', 1); fn(m, m + '-01' < tStart ? tStart : m + '-01', D.add(next, -1) > tEnd ? tEnd : D.add(next, -1)); m = next.slice(0, 7); } };
+  if (unit === 'month') {
+    for (let y = +tStart.slice(0, 4); y <= +tEnd.slice(0, 4); y++) top(y + '-01-01' < tStart ? tStart : y + '-01-01', y + '-12-31' > tEnd ? tEnd : y + '-12-31', String(y));
+    eachMonth((m, a, b) => {
+      const name = new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString(I18N.locale, { month: 'short' }).replace(/\.$/, '');
+      low(a, D.diff(b, a) + 1, 'm' + (m === today.slice(0, 7) ? ' today' : ''), MONTHS[+m.slice(5) - 1] + ' ' + m.slice(0, 4), name.charAt(0).toUpperCase() + name.slice(1));
+      marks.push(a);
+    });
+  } else {
+    if (unit === 'day') eachMonth((m, a, b) => top(a, b, MONTHS[+m.slice(5) - 1] + ' ' + m.slice(0, 4)));
+    if (unit === 'week') {
+      const W_ = { de: 'KW', fr: 'S', es: 'S', it: 'S', ro: 'S' }[I18N.lang] || 'W';
+      let group = null;
+      const flush = () => { if (group) top(group.from, group.to, MONTHS[+group.m.slice(5) - 1] + ' ' + group.m.slice(0, 4)); };
+      for (let d = tStart; d <= tEnd; d = D.add(d, 7)) {
+        const end = D.add(d, 6), thu = thuOf(d), m = thu.slice(0, 7), no = Math.floor(D.diff(thu, thu.slice(0, 4) + '-01-01') / 7) + 1;
+        if (!group || group.m !== m) { flush(); group = { m, from: d }; marks.push(d); }
+        group.to = end;
+        low(d, 7, 'w' + (today >= d && today <= end ? ' today' : ''), W_ + no + ' · ' + D.fmt(d) + ' – ' + D.fmt(end), h('small', null, W_), h('b', null, no));
+      }
+      flush();
+    } else for (let k = 0; k < n; k++) {
+      const d = D.add(tStart, k);
+      low(d, 1, (d === today ? 'today' : '') + (!isWorkday(d) ? ' off' : ''), D.fmt(d), +d.slice(8));
+    }
   }
   const filterFor = {
     Task: () => h('div', { class: 'g-frow' }, gFName(f), gFSelect(f, 'status', Object.keys(GANTT_COLORS), 'All statuses')),
@@ -2644,7 +2702,7 @@ Views.gantt = () => {
   const barFor = t => {
     if (!t.start || !t.due) return null;
     const st = ganttStatus(t), col = GANTT_COLORS[st], prog = t.done ? 100 : +t.progress || 0;
-    const bar = h('div', { class: 'g-bar', style: { '--c': col, left: X(t.start) + 'px', width: Math.max(px, (D.diff(t.due, t.start) + 1) * px) + 'px' } }, h('div', { class: 'f', style: { width: prog + '%' } }), h('span', null, px >= 16 ? prog + '%' : ''), h('i', { class: 'rz l' }), h('i', { class: 'rz r' }));
+    const bar = h('div', { class: 'g-bar', style: { '--c': col, left: X(t.start) + 'px', width: Math.max(px, (D.diff(t.due, t.start) + 1) * px) + 'px' } }, h('div', { class: 'f', style: { width: prog + '%' } }), h('span', null, (D.diff(t.due, t.start) + 1) * px >= 46 ? prog + '%' : ''), h('i', { class: 'rz l' }), h('i', { class: 'rz r' }));
     tipBind(bar, () => `<b>${esc(tr(t.name))}</b><br>${D.fmt(t.start)} → ${D.fmt(t.due)}<br>${tr(st)} · ${prog}%${t.person ? '<br>' + esc(t.person) : ''}`);
     let finger = false;
     bar.addEventListener('click', () => { if (finger) taskForm(itemByKey('v:' + t.id)); });
@@ -2690,15 +2748,19 @@ Views.gantt = () => {
   }
   if (!shown.length) rows.push(h('div', { class: 'g-row none' }, h('div', { class: 'g-none' }, 'No tasks match the filters')));
   const inner = h('div', { class: 'g-in', style: { width: LW + W + 'px' } }, rows);
-  for (let k = 0; k < n; k++) { const d = D.add(tStart, k), hol = isHoliday(d); if (hol || !S_.workdays.includes(D.dow(d))) inner.append(h('div', { class: 'g-bg ' + (hol ? 'hol' : 'off'), style: { left: LW + k * px + 'px', width: px + 'px', top: '82px' }, title: hol ? hol.desc : 'Day off' })); }
+  for (const d of marks) inner.append(h('div', { class: 'g-bg sep', style: { left: LW + X(d) + 'px', width: '1px', top: '82px' } }));
+  if (unit === 'day') for (let k = 0; k < n; k++) { const d = D.add(tStart, k), hol = isHoliday(d); if (hol || !S_.workdays.includes(D.dow(d))) inner.append(h('div', { class: 'g-bg ' + (hol ? 'hol' : 'off'), style: { left: LW + k * px + 'px', width: px + 'px', top: '82px' }, title: hol ? hol.desc : 'Day off' })); }
   inner.append(h('div', { class: 'g-today', style: { left: LW + X(today) + px / 2 - 1 + 'px', top: '82px' } }));
-  const gantt = h('div', { class: 'gantt', dataset: { keep: u.params ? 'gantt-p' : 'gantt' } }, inner);
+  const gantt = h('div', { class: 'gantt', dataset: { keep: (u.params ? 'gantt-p' : 'gantt') + px } }, inner);
   // a wide parameter table is not pinned, otherwise it would hide the whole timeline
   const room = () => gantt.clientWidth || innerWidth;
-  const homeX = () => gantt.classList.contains('loose') ? LW + X(today) - 120 : X(today) - (isPhone() ? 40 : 200);
+  const backM = D.addMonths(today.slice(0, 7) + '-01', -2);
+  let backW = D.weekStart(backM, S_.weekStart); if (thuOf(backW) < backM) backW = D.add(backW, 7);
+  const edge = unit === 'week' ? backW : unit === 'month' ? D.addMonths(today.slice(0, 7) + '-01', -1) : null;
+  const homeX = () => edge ? X(edge) + (gantt.classList.contains('loose') ? LW - NW : 0) : gantt.classList.contains('loose') ? LW + X(today) - 120 : X(today) - (isPhone() ? 40 : 200);
   setTimeout(() => { gantt.classList.toggle('loose', !phone && LW > room() * .7); gantt.style.setProperty('--lw', (gantt.classList.contains('loose') ? NW : LW) + 'px'); if (!gantt._init && gantt.scrollLeft === 0 && !gantt.classList.contains('loose')) { gantt._init = 1; gantt.scrollLeft = Math.max(0, homeX()); } }, 0);
 
-  const jump = k => gantt.scrollBy({ left: k * 30 * px, behavior: 'smooth' });
+  const jump = k => gantt.scrollBy({ left: k * { day: 30, week: 56, month: 120 }[unit] * px, behavior: 'smooth' });
   bar.append(h('div', { class: 'row g-jump' }, h('button', { class: 'btn sm', title: 'Earlier', onclick: () => jump(-1), html: svgIcon('left') }), btn('Today', null, () => gantt.scrollTo({ left: Math.max(0, homeX()), behavior: 'smooth' }), 'sm'), h('button', { class: 'btn sm', title: 'Later', onclick: () => jump(1), html: svgIcon('right') })),
     btn('Manage projects', 'cog', () => App.go('setup'), 'sm hide-s'));
 
@@ -2722,7 +2784,9 @@ Views.gantt = () => {
     worst && fact('Most delayed task', worst.name, 'wide'),
     undated > 0 && fact('Tasks without dates', undated, 'num'),
     late.length > 0 && h('button', { class: 'btn sm imp-go', onclick: () => { u.f = { ...gNoFilter(), status: 'Delayed' }; App.render(); } }, 'Show overdue tasks'));
-  return h('div', null, demoBanner(), bar, info, impact, gantt, h('div', { class: 'muted g-hint' }, 'Every box can be edited directly · arrows change progress by 10% · drag a bar to move or resize it'));
+  const fullBtn = btn(u.full ? 'Exit full screen' : 'Full screen', null, () => { u.full = !u.full; App.render(); }, 'sm g-fullbtn');
+  seg.after ? bar.insertBefore(fullBtn, seg.nextSibling) : bar.append(fullBtn);
+  return h('div', { class: u.full ? 'g-full' : '' }, demoBanner(), bar, info, impact, gantt, h('div', { class: 'muted g-hint' }, 'Every box can be edited directly · arrows change progress by 10% · drag a bar to move or resize it'));
 };
 
 /* ================= SETUP ================= */
@@ -2794,7 +2858,7 @@ const App = {
     const groups = []; NAV.forEach(n => { let g = groups.find(x => x[0] === n[3]); if (!g) groups.push(g = [n[3], []]); g[1].push(n); });
     $('#side').append(h('div', { class: 'brand' }, h('div', { class: 'brand-logo' }, brandImg()), h('div', { class: 'brand-app' }, 'GANTT')),
       h('nav', { class: 'nav' }, groups.map(([g, ns]) => [h('div', { class: 'nav-g' }, g), ns.map(n => h('a', { href: '#/' + n[0], 'data-r': n[0], onclick: e => { e.preventDefault(); App.go(n[0]); }, html: svgIcon(n[2]) + '<span>' + n[1] + '</span>' }, h('span', { class: 'cnt', 'data-r': n[0] })))])),
-      h('div', { class: 'side-foot' }, 'DASHIVO', h('br'), 'V1.5'));
+      h('div', { class: 'side-foot' }, 'DASHIVO', h('br'), 'V1.7'));
     const pop = h('div', { class: 'pop', id: 'bellPop' }), langPop = h('div', { class: 'pop', id: 'langPop', style: { width: '280px' } }), themePop = h('div', { class: 'pop', id: 'themePop', style: { width: '320px' } });
     $('#top').append(h('button', { class: 'ico-btn burger', title: 'Show / hide menu', onclick: toggleSide, html: svgIcon('menu') }), h('div', { class: 'ttl' }, h('h1'), h('p')), userSwitcher(),
       h('div', { style: { position: 'relative' } }, h('button', { class: 'ico-btn theme-btn', id: 'themeBtn', title: 'Design', onclick: e => { e.stopPropagation(); pop.classList.remove('on'); langPop.classList.remove('on'); themeMenu(themePop); }, html: svgIcon('appearance') }), themePop),
