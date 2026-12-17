@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Gantt Chart V1.8 · 2026-12-17 · left-right bar always on screen · V1.7: weeks view: W1–W52/53 under their month · V1.6: readable week and month timeline header · V1.5: always-visible edit boxes, progress arrows (step 10%) · V1.4: month / year band over day cells · V1.3: clearer Impact panel · V1.2: column filters in the table header (V1.1: compact UI, inline editing, redo, new icon · V1: Gantt Chart + Setup, derived from TaskFlow v1.1.0) -->
+<!-- Gantt Chart V1.9 · 2026-12-17 · month names centred in the header · V1.8: left-right bar always on screen · V1.7: weeks view: W1–W52/53 under their month · V1.6: readable week and month timeline header · V1.5: always-visible edit boxes, progress arrows (step 10%) · V1.4: month / year band over day cells · V1.3: clearer Impact panel · V1.2: column filters in the table header (V1.1: compact UI, inline editing, redo, new icon · V1: Gantt Chart + Setup, derived from TaskFlow v1.1.0) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -848,6 +848,8 @@ html[data-theme=dashivo] .g-dy.off,html[data-theme=cream] .g-dy.off{color:var(--
 .gantt::-webkit-scrollbar:horizontal{display:none}
 .g-full>.hs{flex:none}
 @media(max-width:760px){.hs{bottom:calc(62px + env(safe-area-inset-bottom))}}
+/* V1.9: centred month names */
+.g-row.hd .g-mo span,.g-row.hd .g-mo.wk span{position:absolute;top:50%;transform:translateY(-50%);margin:0;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2174,7 +2176,17 @@ function hScroll(box) {
   const step = k => box.scrollBy({ left: k * box.clientWidth * .4, behavior: 'smooth' });
   const bar = h('div', { class: 'hs' }, h('button', { class: 'hs-btn', 'aria-label': 'Scroll left', title: 'Scroll left', onclick: () => step(-1) }, '‹'), track, h('button', { class: 'hs-btn', 'aria-label': 'Scroll right', title: 'Scroll right', onclick: () => step(1) }, '›'));
   const max = () => box.scrollWidth - box.clientWidth, room = () => track.clientWidth - thumb.offsetWidth;
+  // month (or year) name sits in the middle of the part of that month you can see
+  const centre = () => {
+    const r = box.getBoundingClientRect(), a = r.left + (parseFloat(box.style.getPropertyValue('--lw')) || 0), b = r.left + box.clientWidth;
+    box.querySelectorAll('.g-mo').forEach(m => {
+      const c = m.getBoundingClientRect(), t = m.firstElementChild, w = t.offsetWidth;
+      const from = Math.max(c.left, a), to = Math.min(c.right, b), mid = to > from ? (from + to) / 2 - c.left : c.width / 2;
+      t.style.left = Math.max(0, Math.min(c.width - w, mid - w / 2)) + 'px';
+    });
+  };
   const sync = () => {
+    centre();
     bar.style.visibility = max() > 1 ? '' : 'hidden';
     thumb.style.width = Math.max(60, track.clientWidth * box.clientWidth / box.scrollWidth) + 'px';
     thumb.style.transform = 'translateX(' + (max() > 0 ? box.scrollLeft / max() * room() : 0) + 'px)';
@@ -2190,6 +2202,7 @@ function hScroll(box) {
   ['pointerup', 'pointercancel'].forEach(t => track.addEventListener(t, () => { grab = null; }));
   box.addEventListener('scroll', sync, { passive: true });
   const ro = new ResizeObserver(sync); ro.observe(box); ro.observe(track); if (box.firstElementChild) ro.observe(box.firstElementChild);
+  setTimeout(sync, 80);
   return bar;
 }
 const LANG_KEY = 'mf-gantt-lang';
@@ -2618,7 +2631,7 @@ function gSetProgress(t, v) {
 }
 function gProgress(t, prog, st) {
   const bar = pbar(prog, st === 'Completed' ? 'g' : '');
-  if (childrenOf(t.id).length) return h('div', { class: 'g-prog' }, h('div', { class: 'g-auto', title: 'Progress is calculated from subtasks' }, prog + '% ', h('span', null, 'auto')), bar);
+  if (childrenOf(t.id).length) return h('div', { class: 'g-prog' }, h('div', { class: 'g-auto', title: 'Progress is calculated from subtasks' }, prog + '%'), bar);
   const inp = h('input', { class: 'g-num', type: 'text', inputmode: 'numeric', maxlength: 3, value: prog, dataset: { k: 'pr' + t.id }, 'aria-label': 'Progress' });
   const step = d => { const fn = gSetProgress(t, prog + d); if (fn) mutate(fn); };
   const arrow = (d, label, key, path) => h('button', { title: label, dataset: { k: key + t.id }, disabled: d > 0 ? prog >= 100 : prog <= 0, onclick: () => { step(d); document.querySelector(`[data-k="${key + t.id}"]`)?.focus({ preventScroll: true }); }, html: `<svg viewBox="0 0 10 6"><path d="${path}"/></svg>` });
@@ -2893,7 +2906,7 @@ const App = {
     const groups = []; NAV.forEach(n => { let g = groups.find(x => x[0] === n[3]); if (!g) groups.push(g = [n[3], []]); g[1].push(n); });
     $('#side').append(h('div', { class: 'brand' }, h('div', { class: 'brand-logo' }, brandImg()), h('div', { class: 'brand-app' }, 'GANTT')),
       h('nav', { class: 'nav' }, groups.map(([g, ns]) => [h('div', { class: 'nav-g' }, g), ns.map(n => h('a', { href: '#/' + n[0], 'data-r': n[0], onclick: e => { e.preventDefault(); App.go(n[0]); }, html: svgIcon(n[2]) + '<span>' + n[1] + '</span>' }, h('span', { class: 'cnt', 'data-r': n[0] })))])),
-      h('div', { class: 'side-foot' }, 'DASHIVO', h('br'), 'V1.8'));
+      h('div', { class: 'side-foot' }, 'DASHIVO', h('br'), 'V1.9'));
     const pop = h('div', { class: 'pop', id: 'bellPop' }), langPop = h('div', { class: 'pop', id: 'langPop', style: { width: '280px' } }), themePop = h('div', { class: 'pop', id: 'themePop', style: { width: '320px' } });
     $('#top').append(h('button', { class: 'ico-btn burger', title: 'Show / hide menu', onclick: toggleSide, html: svgIcon('menu') }), h('div', { class: 'ttl' }, h('h1'), h('p')), userSwitcher(),
       h('div', { style: { position: 'relative' } }, h('button', { class: 'ico-btn theme-btn', id: 'themeBtn', title: 'Design', onclick: e => { e.stopPropagation(); pop.classList.remove('on'); langPop.classList.remove('on'); themeMenu(themePop); }, html: svgIcon('appearance') }), themePop),
