@@ -1,0 +1,21 @@
+# Gantt Chart
+
+A single-file project timeline app. Open `index.html` in a browser; no build or server needed.
+
+## Features
+- Gantt timeline with projects and phases; drag bars to move or resize
+- Inline editing of name, dates, progress, priority and person
+- Impact line: overdue tasks and their effect on the planned end date
+- Setup: projects, people, priorities, working days, holidays
+- Undo / redo, accounts, JSON backup and restore
+- Languages: EN, DE, FR, ES, IT, RO · 3 designs
+
+Data is stored locally in your browser. Export a backup regularly.
+
+## Versions
+- **V1.5** (2026-12-17): every value editable in visible boxes, progress arrows in 10% steps
+- **V1.4** (2026-12-17): month and year band over day cells
+- **V1.3** (2026-12-17): clearer Impact panel
+- **V1.2** (2026-12-17): column filters in the table header
+- **V1.1** (2026-12-17): compact interface, inline editing, redo, new icon
+- **V1** (2026-12-17): Gantt Chart and Setup
